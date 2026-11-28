@@ -1,25 +1,89 @@
-<!-- HEDEF KODU - SADECE BUNU EKLE -->
-<!-- 1) Sayacın altına bunu koy: -->
-<div id="hedefLine">Hedefe kalan: <span id="hedefKalan">500</span> • %<span id="hedefYuzde">0</span> • <span id="hedefDeger">500</span></div>
-<button id="hedefBtn">🎯 Hedefi Değiştir</button>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yufka Sayacı</title>
+<style>
+body{background:#FFF7ED;font-family:sans-serif;margin:0;padding:12px;text-align:center}
+h1{color:#C2410C;letter-spacing:3px}
+#counter{background:#F97316;color:#fff;border-radius:22px;padding:16px;cursor:pointer}
+#count{font-size:90px;font-weight:900;line-height:1}
+#bar{height:12px;background:rgba(0,0,0,.3);border-radius:99px;margin-top:10px;overflow:hidden}
+#barFill{height:100%;background:#fff;width:0%}
+button{border:0;border-radius:99px;padding:12px;font-weight:700;cursor:pointer}
+#hedefBtn{background:#fff;color:#9A3412;margin-top:10px}
+.mid{display:flex;gap:8px;margin-top:12px}
+.mid button{flex:1}
+.big{display:flex;gap:10px;margin-top:12px}
+.big button{flex:1;font-size:36px;padding:16px;color:#fff}
+</style>
+</head>
+<body>
+<h1>YUFKA SAYACI</h1>
+<p>Bugünkü toplam: <b id="todayBig">0</b> • <span id="partyInfo">0 parti</span></p>
 
-<!-- 2) Script kısmına bunu ekle: -->
+<div id="counter">
+<div>DOKUN • +1</div>
+<div id="count">0</div>
+<div style="font-size:32px;font-weight:900;letter-spacing:6px">YUFKA</div>
+<div id="hedefLine">Hedefe kalan: 500 • %0 • 500</div>
+<div id="bar"><div id="barFill"></div></div>
+<button id="hedefBtn">🎯 Hedefi Değiştir</button>
+</div>
+
+<div class="mid">
+<button id="minusBtn">-1 Geri Al</button>
+<button id="resetBtn">Sıfırla</button>
+<button id="savePartyBtn" style="background:#86C9A0;color:#fff">Parti Kaydet</button>
+</div>
+
+<div class="big">
+<button id="btn5" style="background:#111">+5</button>
+<button id="btn10" style="background:#F97316">+10</button>
+</div>
+
 <script>
-let hedef = parseInt(localStorage.getItem('yufka_hedef') || '500');
-function hedefGuncelle(){
-  let sayi = parseInt(document.getElementById('count').textContent) || 0;
-  let kalan = Math.max(0, hedef - sayi);
-  let yuzde = hedef > 0 ? Math.round(sayi / hedef * 100) : 0;
-  document.getElementById('hedefKalan').textContent = kalan;
-  document.getElementById('hedefYuzde').textContent = yuzde;
-  document.getElementById('hedefDeger').textContent = hedef;
+let count = parseInt(localStorage.getItem('yufka_count')||'0');
+let today = parseInt(localStorage.getItem('yufka_today')||'0');
+let target = parseInt(localStorage.getItem('yufka_hedef')||'500');
+let parties = JSON.parse(localStorage.getItem('yufka_parties')||'[]');
+const $ = id => document.getElementById(id);
+
+function render(){
+  $('count').textContent = count;
+  $('todayBig').textContent = today;
+  $('partyInfo').textContent = parties.length + ' parti';
+  let kalan = Math.max(0, target - count);
+  let yuzde = Math.round(count / target * 100);
+  $('hedefLine').textContent = 'Hedefe kalan: ' + kalan + ' • %' + yuzde + ' • ' + target;
+  $('barFill').style.width = Math.min(100, yuzde) + '%';
 }
-document.getElementById('hedefBtn').onclick = function(){
-  let yeni = prompt('Hedef kaç olsun?', hedef);
-  if(!yeni) return;
-  hedef = parseInt(yeni);
-  localStorage.setItem('yufka_hedef', hedef);
-  hedefGuncelle();
+function save(){ localStorage.setItem('yufka_count',count); localStorage.setItem('yufka_today',today); localStorage.setItem('yufka_hedef',target); localStorage.setItem('yufka_parties',JSON.stringify(parties)); render(); }
+function add(n){ count+=n; today+=n; if(count>=target) alert('Hedefe Ulaştın 🎉'); save(); }
+
+$('counter').onclick = () => add(1);
+$('btn5').onclick = e => { e.stopPropagation(); add(5); };
+$('btn10').onclick = e => { e.stopPropagation(); add(10); };
+$('minusBtn').onclick = () => { if(count>0){ count--; today--; save(); } };
+$('resetBtn').onclick = () => { count=0; save(); };
+$('savePartyBtn').onclick = () => {
+  if(count===0){ alert('Kaydedilecek parti yok'); return; }
+  parties.unshift({adet:count});
+  alert('Parti Kaydedildi: ' + count + ' adet ✓');
+  count=0; save();
 };
-hedefGuncelle();
+
+// HEDEF BURADA - BU ÇALIŞIYOR
+$('hedefBtn').onclick = () => {
+  let yeni = prompt('Hedef kaç olsun? (100, 250, 500, 1000)', target);
+  if(!yeni) return;
+  target = parseInt(yeni);
+  save();
+  alert('Hedef ayarlandı: ' + target);
+};
+
+render();
 </script>
+</body>
+</html>
