@@ -1,0 +1,25 @@
+<!-- HEDEF KODU - SADECE BUNU EKLE -->
+<!-- 1) Sayacın altına bunu koy: -->
+<div id="hedefLine">Hedefe kalan: <span id="hedefKalan">500</span> • %<span id="hedefYuzde">0</span> • <span id="hedefDeger">500</span></div>
+<button id="hedefBtn">🎯 Hedefi Değiştir</button>
+
+<!-- 2) Script kısmına bunu ekle: -->
+<script>
+let hedef = parseInt(localStorage.getItem('yufka_hedef') || '500');
+function hedefGuncelle(){
+  let sayi = parseInt(document.getElementById('count').textContent) || 0;
+  let kalan = Math.max(0, hedef - sayi);
+  let yuzde = hedef > 0 ? Math.round(sayi / hedef * 100) : 0;
+  document.getElementById('hedefKalan').textContent = kalan;
+  document.getElementById('hedefYuzde').textContent = yuzde;
+  document.getElementById('hedefDeger').textContent = hedef;
+}
+document.getElementById('hedefBtn').onclick = function(){
+  let yeni = prompt('Hedef kaç olsun?', hedef);
+  if(!yeni) return;
+  hedef = parseInt(yeni);
+  localStorage.setItem('yufka_hedef', hedef);
+  hedefGuncelle();
+};
+hedefGuncelle();
+</script>
