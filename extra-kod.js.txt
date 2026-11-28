@@ -1,0 +1,46 @@
+// ==== EXTRA KOD - SADECE BUNU EKLE, TASARIMA DOKUNMA ====
+// Bu dosyayı GitHub'daki koduna eklemen yeterli.
+// Var olan tasarımın, butonların, renklerin aynısı kalır.
+
+// 1) PARTİ KAYDET - bunu Parti Kaydet butonuna bağla
+// HTML'de butonun id'si "savePartyBtn" olsun, yoksa ekle: <button id="savePartyBtn">Parti Kaydet</button>
+function partiKaydet() {
+  let sayi = parseInt(document.getElementById('count').textContent) || 0;
+  if (sayi === 0) { alert('Kaydedilecek parti yok'); return; }
+  let partiler = JSON.parse(localStorage.getItem('yufka_partiler') || '[]');
+  partiler.unshift({ saat: new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}), adet: sayi });
+  localStorage.setItem('yufka_partiler', JSON.stringify(partiler));
+  let bugun = parseInt(localStorage.getItem('yufka_bugun') || '0') + sayi;
+  localStorage.setItem('yufka_bugun', bugun);
+  // Sayacı sıfırla
+  document.getElementById('count').textContent = '0';
+  localStorage.setItem('yufka_count', '0');
+  alert('Parti Kaydedildi: ' + sayi + ' adet');
+}
+
+// 2) HEDEF AYARLA - bunu Hedef butonuna bağla
+// HTML'de: <button id="hedefBtn">Hedefi Değiştir</button> + <span id="hedefLabel"></span>
+let hedef = parseInt(localStorage.getItem('yufka_hedef') || '500');
+function hedefAyarla() {
+  let yeni = prompt('Hedef kaç olsun? (örn: 100, 250, 500, 1000)', hedef);
+  if (!yeni) return;
+  hedef = parseInt(yeni);
+  localStorage.setItem('yufka_hedef', hedef);
+  let label = document.getElementById('hedefLabel');
+  if (label) label.textContent = 'Hedef: ' + hedef;
+  let bar = document.getElementById('barFill');
+  if (bar) bar.style.width = '0%';
+  alert('Hedef ayarlandı: ' + hedef);
+}
+function hedefGuncelle() {
+  let sayi = parseInt(document.getElementById('count').textContent) || 0;
+  let kalan = Math.max(0, hedef - sayi);
+  let label = document.getElementById('hedefLabel');
+  if (label) label.textContent = 'Hedef: ' + hedef + ' • Kalan: ' + kalan;
+  let bar = document.getElementById('barFill');
+  if (bar) bar.style.width = Math.min(100, sayi / hedef * 100) + '%';
+}
+
+// 3) BAĞLAMA - sayfanın en altına, </body> öncesine bunu ekle:
+// document.getElementById('savePartyBtn').onclick = partiKaydet;
+// document.getElementById('hedefBtn').onclick = hedefAyarla;
