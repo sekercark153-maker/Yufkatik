@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yufka Sayacı</title>
+<style>
+body{background:#FFF7ED;font-family:sans-serif;margin:0;padding:12px;text-align:center;overflow-y:auto}
+h1{color:#C2410C;letter-spacing:3px;font-size:22px;margin:4px}
+#ust{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#camBox{width:135px;background:#E8E0D3;border-radius:16px;padding:10px;position:relative;overflow:hidden;min-height:160px}
+#camBox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#counter{background:#F97316;color:#fff;border-radius:22px;padding:14px;cursor:pointer;margin-top:10px}
+#count{font-size:90px;font-weight:900;line-height:1}
+#bar{height:12px;background:rgba(0,0,0,.3);border-radius:99px;margin-top:8px;overflow:hidden}
+#barFill{height:100%;background:#fff;width:0%}
+.card{background:#FFFBF5;border:1px solid #FDE68A;border-radius:16px;padding:10px;margin-top:10px}
+button{border:0;border-radius:99px;padding:10px 14px;font-weight:700;cursor:pointer}
+input{padding:10px;border-radius:99px;border:1px solid #ccc;width:100px;text-align:center}
+.mid{display:flex;gap:8px;margin-top:10px}
+.mid button{flex:1;background:#FEF3C7}
+.big{display:flex;gap:10px;margin-top:10px}
+.big button{flex:1;font-size:36px;padding:16px;color:#fff}
+</style>
+</head>
+<body>
+<div id="ust">
+<div style="text-align:left"><h1>YUFKA SAYACI</h1><div>Bugünkü toplam</div><div id="todayBig" style="font-size:36px;font-weight:900">0</div><div id="partyInfo">0 parti</div></div>
+<div id="camBox"><video id="video" autoplay playsinline muted></video><div id="camOff"><b>Kamera Kapalı</b><p style="font-size:12px">Başlatınca burada<br>görüntü açılır</p></div></div>
+</div>
+<div id="counter"><div>DOKUN • +1</div><div id="count">0</div><div style="font-size:30px;font-weight:900;letter-spacing:6px">YUFKA</div><div id="hedefLine">Hedef: 48 - Kalan: 48</div><div id="bar"><div id="barFill"></div></div></div>
+<div class="card">
+<b>🎯 HEDEF AYARI</b><br><br>
+Parti Hedefi: <input id="phInput" type="number" value="48"> Toplam Hedef: <input id="thInput" type="number" value="480">
+<br><br><button id="hedefKaydet" style="background:#111;color:#fff">Kaydet</button>
+<div id="toplamYazi" style="margin-top:8px;font-weight:800">Toplam: 0 / 480</div>
+<div style="height:12px;background:#FFE4C7;border-radius:99px;margin-top:6px;overflow:hidden"><div id="toplamBar" style="height:100%;background:#F97316;width:0%"></div></div>
+<div id="hedefDurum"></div>
+</div>
+<div class="card">
+<b>📷 Kamera ile otomatik sayım</b>
+<div style="display:flex;justify-content:space-between;margin-top:8px"><button id="startCam" style="background:#111;color:#fff">Kamerayı Başlat</button><button id="autoBtn" style="background:#15803D;color:#fff">Otomatik: AÇIK</button></div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px">Hassasiyet <input id="sens" type="range" min="10" max="90" value="35" style="flex:1"> <span id="sensVal">%35</span></div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px">Hareket <div style="flex:1;height:10px;background:#FDE68A;border-radius:99px;overflow:hidden"><div id="motionFill" style="height:100%;background:#15803D;width:0%"></div></div> <span id="motionVal">%0</span></div>
+</div>
+<div class="mid"><button id="minusBtn">-1 Geri Al</button><button id="resetBtn">Sıfırla</button><button id="savePartyBtn" style="background:#86C9A0;color:#fff">Parti Kaydet</button></div>
+<div class="big"><button id="btn5" style="background:#111">+5</button><button id="btn10" style="background:#F97316">+10</button></div>
+<p style="font-size:12px;color:#666">🔊 Algılanınca kısa bip sesi çıkar.</p>
+<script>
+let count = Number(localStorage.getItem('yufka_count')||0);
+let today = Number(localStorage.getItem('yufka_today')||0);
+let partiHedef = Number(localStorage.getItem('parti_hedef')||48);
+let toplamHedef = Number(localStorage.getItem('toplam_hedef')||480);
+let toplam = Number(localStorage.getItem('toplam_sayi')||0);
+let parties = JSON.parse(localStorage.getItem('yufka_parties')||'[]');
+let auto = true, stream=null, prev=null, lastDetect=0;
+const $ = id=>document.getElementById(id);
+$('phInput').value = partiHedef; $('thInput').value = toplamHedef;
+function goster(){
+  $('count').textContent = count;
+  $('todayBig').textContent = today;
+  $('partyInfo').textContent = parties.length + ' parti';
+  $('hedefLine').textContent = 'Hedef: ' + partiHedef + ' - Kalan: ' + Math.max(0, partiHedef-count);
+  $('barFill').style.width = Math.min(100, Math.round(count/partiHedef*100)) + '%';
+  $('toplamYazi').textContent = 'Toplam: ' + toplam + ' / ' + toplamHedef + ' - ' + Math.floor(toplam/partiHedef) + ' parti bitti';
+  $('toplamBar').style.width = Math.min(100, Math.round(toplam/toplamHedef*100)) + '%';
+}
+function save(){ localStorage.setItem('yufka_count',count); localStorage.setItem('yufka_today',today); localStorage.setItem('parti_hedef',partiHedef); localStorage.setItem('toplam_hedef',toplamHedef); localStorage.setItem('toplam_sayi',toplam); localStorage.setItem('yufka_parties',JSON.stringify(parties)); goster(); }
+function partiBitir(){
+  parties.unshift({adet:partiHedef, saat:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});
+  toplam += partiHedef; count = 0; save();
+  if(toplam >= toplamHedef){ alert('TOPLAM HEDEFE ULAŞTIN 🎉'); }
+}
+function add(n){ count+=n; today+=n; if(count >= partiHedef){ partiBitir(); } else { save(); } }
+$('counter').onclick = ()=>add(1);
+$('btn5').onclick = e=>{ e.stopPropagation(); add(5); };
+$('btn10').onclick = e=>{ e.stopPropagation(); add(10); };
+$('minusBtn').onclick = ()=>{ if(count>0){ count--; today--; save(); } };
+$('resetBtn').onclick = ()=>{ count=0; save(); };
+$('savePartyBtn').onclick = ()=>{ if(count===0) return; parties.unshift({adet:count}); toplam+=count; count=0; save(); };
+$('hedefKaydet').onclick = ()=>{
+  let p = Number($('phInput').value); let t = Number($('thInput').value);
+  if(p>0) partiHedef=p; if(t>0) toplamHedef=t;
+  save(); $('hedefDurum').textContent = 'Kaydedildi ✓ Parti: '+partiHedef+' Toplam: '+toplamHedef;
+};
+$('sens').oninput = e=>{ $('sensVal').textContent = '%'+e.target.value; };
+$('autoBtn').onclick = ()=>{ auto=!auto; $('autoBtn').textContent='Otomatik: '+(auto?'AÇIK':'KAPALI'); };
+let video=$('video');
+$('startCam').onclick = async ()=>{
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; video.style.display='none'; $('camOff').style.display='block'; $('startCam').textContent='Kamerayı Başlat'; return; }
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); video.srcObject=stream; video.style.display='block'; $('camOff').style.display='none'; $('startCam').textContent='Kamerayı Kapat'; detectLoop(); }catch(err){ alert('Kamera açılmadı, Chrome’da izin ver'); }
+};
+let cv=document.createElement('canvas'); cv.width=64; cv.height=48; let ctx=cv.getContext('2d',{willReadFrequently:true});
+function detectLoop(){
+  if(!stream) return; requestAnimationFrame(detectLoop); if(!auto) return;
+  try{ ctx.drawImage(video,0,0,64,48); let d=ctx.getImageData(0,0,64,48).data; if(prev){ let diff=0; for(let i=0;i<d.length;i+=4){ diff+=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2]); } let avg=diff/(64*48*3); let thr=Number($('sens').value); let pct=Math.min(100,Math.round(avg*2)); $('motionFill').style.width=pct+'%'; $('motionVal').textContent='%'+pct; if(avg>thr && Date.now()-lastDetect>600){ lastDetect=Date.now(); add(1); } } prev=d.slice(); }catch(e){}
+}
+goster();
+</script>
+</body>
+</html>
